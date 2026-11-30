@@ -1,4 +1,4 @@
-# ProofFlight (working name)
+# Galia Labs
 
 Find where a drone's AI vision fails, before the drone flies.
 
