@@ -7,6 +7,9 @@ How to play:
     orange X = click on nothing. Press any key for the next image.
 
 Answer key: VisDrone labels (category 1 = pedestrian, 2 = people).
+People smaller than --min-size pixels (longest side) are too small to
+find fairly. They are not scored: missing one is not a miss, and a click
+on one is not a false click. They show in gray on the answer screen.
 Results are appended to results/trainer_log.csv.
 """
 import argparse
@@ -22,6 +25,7 @@ import numpy as np
 PERSON = {1, 2}
 MAX_W, MAX_H = 1280, 760   # fit the window on a laptop screen
 MARGIN = 6                 # px of slack around each box (original image)
+MIN_SIZE = 15              # px; smaller people are not scored
 
 
 # ---------- difficulty (same effects as stress_test.py) ----------
@@ -57,27 +61,41 @@ def load_people(ann_path):
     return boxes
 
 
-def score_clicks(boxes, clicks, margin=MARGIN):
+def split_by_size(boxes, min_size=MIN_SIZE):
+    """Split person boxes into (targets, tiny). Tiny = longest side < min_size."""
+    targets = [b for b in boxes if max(b[2], b[3]) >= min_size]
+    tiny = [b for b in boxes if max(b[2], b[3]) < min_size]
+    return targets, tiny
+
+
+def inside(box, cx, cy, margin=MARGIN):
+    x, y, w, h = box
+    return x - margin <= cx <= x + w + margin and y - margin <= cy <= y + h + margin
+
+
+def score_clicks(boxes, clicks, margin=MARGIN, tiny=()):
     """Match clicks to boxes. Each box counts once.
+    Clicks on tiny (unscored) people are neither hits nor false clicks.
     Returns (hit_box_ids, false_click_ids)."""
     hit, false = set(), []
     for ci, (cx, cy) in enumerate(clicks):
         found = None
-        for bi, (x, y, w, h) in enumerate(boxes):
+        for bi, box in enumerate(boxes):
             if bi in hit:
                 continue
-            if x - margin <= cx <= x + w + margin and y - margin <= cy <= y + h + margin:
+            if inside(box, cx, cy, margin):
                 found = bi
                 break
         if found is None:
-            false.append(ci)
+            if not any(inside(t, cx, cy, margin) for t in tiny):
+                false.append(ci)
         else:
             hit.add(found)
     return hit, false
 
 
 # ---------- one round ----------
-def play(img, boxes, title):
+def play(img, boxes, title, tiny=()):
     h0, w0 = img.shape[:2]
     scale = min(MAX_W / w0, MAX_H / h0, 1.0)
     view = cv2.resize(img, (int(w0 * scale), int(h0 * scale)))
@@ -107,8 +125,11 @@ def play(img, boxes, title):
             return None
     seconds = time.time() - start
 
-    hit, false = score_clicks(boxes, clicks)
-    # answer screen
+    hit, false = score_clicks(boxes, clicks, tiny=tiny)
+    # answer screen (gray = too small to score)
+    for x, y, w, h in tiny:
+        cv2.rectangle(frame, (int(x * scale), int(y * scale)),
+                      (int((x + w) * scale), int((y + h) * scale)), (160, 160, 160), 1)
     for bi, (x, y, w, h) in enumerate(boxes):
         color = (0, 200, 0) if bi in hit else (0, 0, 255)
         cv2.rectangle(frame, (int(x * scale), int(y * scale)),
@@ -134,17 +155,21 @@ def main():
     ap.add_argument("--name", default="trainee")
     ap.add_argument("--min-people", type=int, default=1)
     ap.add_argument("--max-people", type=int, default=12)
+    ap.add_argument("--min-size", type=int, default=MIN_SIZE,
+                    help="people smaller than this (px, longest side) are not scored")
     ap.add_argument("--seed", type=int, default=None)
     args = ap.parse_args()
 
     data = Path(args.data)
     pool = []
     for img_path in sorted((data / "images").glob("*.jpg")):
-        boxes = load_people(data / "annotations" / (img_path.stem + ".txt"))
-        if args.min_people <= len(boxes) <= args.max_people:
-            pool.append((img_path, boxes))
+        people = load_people(data / "annotations" / (img_path.stem + ".txt"))
+        boxes, tiny = split_by_size(people, args.min_size)
+        # skips images where every person is tiny (0 targets)
+        if max(args.min_people, 1) <= len(boxes) <= args.max_people:
+            pool.append((img_path, boxes, tiny))
     if not pool:
-        raise SystemExit("No usable images found. Check --data path.")
+        raise SystemExit("No usable images found. Check --data path, or lower --min-size.")
     random.Random(args.seed).shuffle(pool)
 
     log = Path("results/trainer_log.csv")
@@ -156,11 +181,11 @@ def main():
         w = csv.writer(f)
         if new:
             w.writerow(["session", "name", "level", "image", "targets", "hits", "false_clicks", "seconds"])
-        for i, (img_path, boxes) in enumerate(pool[: args.rounds], 1):
+        for i, (img_path, boxes, tiny) in enumerate(pool[: args.rounds], 1):
             img = cv2.imread(str(img_path))
             for fn, s in LEVELS[args.level]:
                 img = fn(img, s)
-            res = play(img, boxes, f"Galia trainer - round {i}/{args.rounds}")
+            res = play(img, boxes, f"Galia trainer - round {i}/{args.rounds}", tiny)
             if res is None:
                 break
             hits, false, secs = res
