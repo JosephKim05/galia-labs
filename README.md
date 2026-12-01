@@ -1,27 +1,29 @@
 # Galia Labs
 
-Find where a drone's AI vision fails, before the drone flies.
+Training software that helps drone and sensor operators spot people and hazards faster, and stay sharp during long search missions.
 
-## v0 goal (by Jan 15, 2027)
-Show the core idea without a simulator:
-1. Take an off-the-shelf object detector (YOLO).
-2. Run it on aerial images (VisDrone dataset).
-3. Make each image harder in controlled steps: blur, darkness, fog, noise, smaller objects (higher altitude).
-4. Record where detection accuracy drops below a safe level.
-5. Output a one-page "safe to fly when..." report (table + chart).
+## The problem
+Drone programs are growing fast, but the people watching the video are not getting better at searching. Attention fades on long missions, and today's training is mostly in-person courses and flight practice. Search skill is rarely measured.
 
-## v1 (Feb-Apr 2027, Cozad Demo Day)
-Replace still images with 1,000+ simulated flights (FalconGym or similar), if the Mitra lab partnership happens.
+## What Galia Labs does
+- **Desk-based practice:** trainees search real drone footage for people.
+- **Scoring:** hits, misses, false alarms and time for every scene, checked against labeled answers.
+- **Difficulty levels:** fog, darkness and blur make scenes harder.
+- **Planned:** attention-over-time scoring, webcam eye tracking, adaptive practice, and AI-alert training (learning when to trust an AI's suggestions).
 
-## Layout
-- `src/stress_test.py` - v0 script: detector x corruptions -> results.csv
-- `data/` - images (not committed)
-- `results/` - CSVs and charts (not committed)
+## Status: early prototype (Dec 2026)
+- `src/trainer_v0.py`: click-to-spot trainer with scoring, using the VisDrone dataset as the answer key.
+- `src/stress_test.py`: applies blur, darkness, fog, noise and altitude effects to images and measures how a detector's results change. Reused for trainer difficulty levels.
 
-## Setup
+## Try it
 ```
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-python src/stress_test.py --images data/sample --out results/run1.csv
+python src/trainer_v0.py --rounds 3            # clear images
+python src/trainer_v0.py --rounds 3 --level 2  # fog, dark, blur
 ```
+Download the VisDrone2019-DET-val set into `data/` first (images and annotations folders).
+
+## Contact
+Joseph Kim, University of Illinois Urbana-Champaign: jkkim5@illinois.edu
