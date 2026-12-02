@@ -14,7 +14,7 @@ Drone programs are growing fast, but the people watching the video are not getti
 
 ## Status: early prototype (Dec 2026)
 - `src/trainer_v0.py`: click-to-spot trainer with scoring, using the VisDrone dataset as the answer key.
-- `src/results_chart.py`: charts detection rate, false clicks and search speed per session from the trainer log (`results/progress.png`).
+- `src/results_chart.py`: charts detection rate, false clicks and search speed per session (`results/progress.png`) and detection rate by difficulty level (`results/by_level.png`) from the trainer log.
 - `src/stress_test.py`: applies blur, darkness, fog, noise and altitude effects to images and measures how a detector's results change. Reused for trainer difficulty levels.
 
 ## Try it
