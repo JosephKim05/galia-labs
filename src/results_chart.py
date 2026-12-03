@@ -6,7 +6,7 @@ Makes two images:
     2. False clicks per image.
     3. Seconds per target found (lower = faster search).
   results/by_level.png - detection rate at each difficulty level
-    (0 = clear, 3 = heavy fog/dark/blur), all sessions pooled.
+    (0 = clear, 3 = heavy fog/dark/blur, 4 = camera noise), all sessions pooled.
 
 Usage:
   python src/results_chart.py
@@ -51,7 +51,7 @@ def summarize_levels(df):
 def plot_levels(lv, out, title):
     import matplotlib.pyplot as plt
 
-    names = {0: "0 clear", 1: "1 light", 2: "2 medium", 3: "3 heavy"}
+    names = {0: "0 clear", 1: "1 light", 2: "2 medium", 3: "3 heavy", 4: "4 noise"}
     labels = [names.get(l, str(l)) for l in lv["level"]]
     fig, ax = plt.subplots(figsize=(7, 4))
     bars = ax.bar(labels, lv["detection_rate"].fillna(0), color="#2a6f97")
@@ -62,7 +62,7 @@ def plot_levels(lv, out, title):
                     ha="center", fontsize=9)
     ax.set_ylim(0, 1.2)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
-    ax.set_xlabel("Difficulty level (fog / dark / blur)")
+    ax.set_xlabel("Difficulty level (1-3: fog / dark / blur; 4: camera noise)")
     ax.set_ylabel("Detection rate")
     ax.set_title(title)
     ax.grid(axis="y", alpha=0.3)

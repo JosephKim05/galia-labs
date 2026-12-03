@@ -8,7 +8,7 @@ Drone programs are growing fast, but the people watching the video are not getti
 ## What Galia Labs does
 - **Desk-based practice:** trainees search real drone footage for people.
 - **Scoring:** hits, misses, false alarms and time for every scene, checked against labeled answers.
-- **Difficulty levels:** fog, darkness and blur make scenes harder.
+- **Difficulty levels:** fog, darkness and blur make scenes harder (levels 1-3). Level 4 adds camera noise only, the effect that hurt the detector most.
 - **Fair targets:** people too small to see (under 15 px by default) are not scored, and images with only tiny people are skipped.
 - **Planned:** attention-over-time scoring, webcam eye tracking, adaptive practice, and AI-alert training (learning when to trust an AI's suggestions).
 
@@ -24,6 +24,7 @@ python -m venv .venv
 pip install -r requirements.txt
 python src/trainer_v0.py --rounds 3            # clear images
 python src/trainer_v0.py --rounds 3 --level 2  # fog, dark, blur
+python src/trainer_v0.py --rounds 3 --level 4  # camera noise
 python src/trainer_v0.py --min-size 20         # only score people 20+ px
 python src/results_chart.py                    # chart your progress
 ```

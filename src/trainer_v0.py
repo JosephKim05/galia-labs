@@ -39,11 +39,18 @@ def blur(img, s):
     k = int(1 + s * 20) | 1
     return cv2.GaussianBlur(img, (k, k), 0)
 
+def noise(img, s):
+    # Grainy sensor noise, like a low-light or long-zoom drone camera.
+    # Hurt YOLO detection the most in stress_test.py.
+    n = np.random.normal(0, 60 * s, img.shape)
+    return np.clip(img.astype(np.float32) + n, 0, 255).astype(np.uint8)
+
 LEVELS = {  # level -> list of (effect, strength)
     0: [],
     1: [(fog, 0.25), (dark, 0.25)],
     2: [(fog, 0.45), (dark, 0.45), (blur, 0.25)],
     3: [(fog, 0.6), (dark, 0.6), (blur, 0.4)],
+    4: [(noise, 0.5)],  # camera noise only: compare human vs. YOLO
 }
 
 
